@@ -1,0 +1,4 @@
+import {NextResponse} from 'next/server';import {z} from 'zod';import {db} from '@/lib/db';import {requireAdmin} from '@/lib/auth';
+export async function GET(){if(!await requireAdmin())return NextResponse.json({error:'Forbidden'},{status:403});const orders=await db.order.findMany({include:{user:true,items:true},orderBy:{createdAt:'desc'},take:100});return NextResponse.json(orders);}
+const schema=z.object({orderId:z.string(),status:z.enum(['CONFIRMED','PACKED','SHIPPED','DELIVERED','CANCELLED','RETURN_REQUESTED','RETURNED'])});
+export async function PATCH(req:Request){if(!await requireAdmin())return NextResponse.json({error:'Forbidden'},{status:403});try{const v=schema.parse(await req.json());const order=await db.order.update({where:{id:v.orderId},data:{status:v.status}});return NextResponse.json(order);}catch{return NextResponse.json({error:'Invalid order update'},{status:400});}}
